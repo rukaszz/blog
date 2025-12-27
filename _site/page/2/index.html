@@ -107,6 +107,8 @@
 	
 
 	
+
+	
 	<li class="nav-link"><a href="/about/">About</a>
 	
 
@@ -120,6 +122,14 @@
 
 	
 	<li class="nav-link"><a href="/typography/">Typography</a>
+	
+
+	
+
+	
+
+	
+
 	
 
 	
@@ -200,6 +210,28 @@
   
   <li>
     <h2>
+      <a class="post-link" href="/posts/Docker">Dockerのはじめ方</a>
+    </h2>
+    <section class="post-excerpt" itemprop="description">
+      <p>Dockerの基本設定 Ubuntu環境でDockerをインストールしてから起動，停止までをとりあえずまとめた． Dockerを起動 インストール いつものコマンドでインストールできます． sudo apt update sudo apt install docker.io Dockerサービスの起動 インストールできたらDockerサービスを起動する． なお，Dockerはシステムレベルのアクセスが必要であり，Dockerデーモンを使用してコンテナを管理する都合上，デーモンとのやり取りに管理者権限(sudo)が必要です． sudo systemctl start docker sudo systemctl enable docker Dockerコンテナの起動 Docker Hubからコンテナを取得し，コンテナ起動する． 次のコマンドでは「nginx」イメージを使用しています． ※nginx：軽量なWebサーバとリバースプロキシとして使われるOSS． ※nginxイメージ：nginxが提供するDocker Hubのイメージ．簡単に言えばコンテナ内部で適切にリクエストを転送してくれるサーバを共に立ち上げる感じ？ sudo docker run -d --name myContainer nginx コンテナに入る 起動したコンテナが正しく動作しているかを確認する： sudo docker ps コンテナにアクセスするには，「exec」コマンドを使用する： sudo docker exec -it myContainer /bin/bash 「-it」はコンテナへの入出力が出力されるようになるコマンド？...</p>
+    </section>
+    <section class="post-meta">
+      <div class="post-date">May 11, 2025</div>
+      <div class="post-categories">
+      in 
+        
+        <a href="/category/Docker">Docker</a>
+        
+      
+      </div>
+    </section>
+  </li>
+  
+  <hr>
+  
+  
+  <li>
+    <h2>
       <a class="post-link" href="/posts/cpp">C++ の環境構築</a>
     </h2>
     <section class="post-excerpt" itemprop="description">
@@ -266,11 +298,20 @@
       <a href="/posts/">rust</a>  
     </li>
   
+    <li>
+      <a href="/posts/">linux</a>  
+    </li>
+  
 </ul>
 
 <!-- 最新記事リスト -->
+<!--relative_urlを使わないとgithub pagesで動作しない-->
 <h2>最新記事</h2>
 <ul>
+  
+    <li>
+      <a href="/posts/linux">Linuxお引越しログ</a> - 2025-08-17
+    </li>
   
     <li>
       <a href="/posts/git">git detached HEADへの対処法</a> - 2025-07-06
@@ -355,6 +396,8 @@
 	
 
 	
+
+	
 	<li class="nav-link"><a href="/about/">About</a>
 	
 
@@ -368,6 +411,14 @@
 
 	
 	<li class="nav-link"><a href="/typography/">Typography</a>
+	
+
+	
+
+	
+
+	
+
 	
 
 	

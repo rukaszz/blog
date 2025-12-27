@@ -107,6 +107,8 @@
 	
 
 	
+
+	
 	<li class="nav-link"><a href="/about/">About</a>
 	
 
@@ -120,6 +122,14 @@
 
 	
 	<li class="nav-link"><a href="/typography/">Typography</a>
+	
+
+	
+
+	
+
+	
+
 	
 
 	
@@ -197,6 +207,28 @@
 
 <div class="wrapper">
 <!-- <ul class="post-list">
+  
+  <li>
+    <h2>
+      <a class="post-link" href="/posts/linux">Linuxお引越しログ</a>
+    </h2>
+    <section class="post-excerpt" itemprop="description">
+      <p>Linuxお引越しログ 概要 学生時代から使っていたノートPCのファンがイカれました．愛着があったので修理でもしようかと思いましたが，壊したら嫌ですしノートPCの基盤というか中身の修理はハードルが高いイメージなので，いい機会ですし買い換えることにしました． スペックは高めなノートPCで，購入の数ヶ月前に出た新作でした．新規のPCへデータを移すわけですが，環境の再構築がめんどくさいです．私の理想としては，新PCへデータを移したら旧PCでやっていた作業を即座に再現できることが理想です．そのためにclonezillaというソフトウェアを用いて，クローンを新PCへ移植することにしました．clonezillaで旧PCのクローンを作成→クローンを新PCのへ移植→新PCを起動，というプランを立てて始めました． 結局プラン通りに行かず非常に苦労しましたので，備忘録というかログとして残しておき，過去に学ぶ賢者のために少しでも役に立つような記事にしたいと思います． clonezillaでクローンを作る clonezillaとは オープンソースのディスククローンソフトウェアです．HDDなどのストレージデバイスをまるごとコピーしたりイメージとしてコピーして保存したりすることができます．これによってシステムのバックアップやドライブの交換が効率的にできて，端末だけでなくサーバで起動すれば複数のクライアントの処理もできますが，今回は個人の端末1台をクローニングします． いろんなファイルシステムに対応しているのも嬉しいポイントで，ext4(Linux系)やNTFS，exFAT(Windows)に対応してます．USFドライブなどに焼くことで起動し，表示されるメニューに従ってクローンを作っていきます． 基本的には clonezillaをメディアに焼く bootメニューから起動するように設定を変更 Clonezillaを起動 言語選択〜初心者モードとか選ぶ ソースドライブとターゲットドライブを選んでクローンを作成 終了 表示される文言に従って操作すれば問題ないかと思います． そんなclonezillaですが，私の場合は購入したPCが最新すぎて復旧時，安定版では起動しないというトラブルがありました．その辺りはもう柔軟に対応するしか無いですね． clonezillaで復旧 兎にも角にもclonezillaをダウンロードします． clonezilla CPUのアーキテクチャは適切に選びます．amd64だったりx86だったり．ファイルタイプはisoを選んで，ダウンロードしたらUSBへ焼きます． iso形式で焼ければなんでもいいんですが，無難にRufusを使うのが丸いのではないでしょうか：Rufus． clonezillaがインストールしているlive USBを新しいPCに差し込んで起動しました． こんな感じの画面になるかと思います(出典：https://ja.wikipedia.org/wiki/Clonezilla)． 基本は画面に従って操作をしていきます．250GBくらいのデータのクローンを作ったわけですが，1TBのUSBデバイスタイプのSSDへデータを移しました． このSSDを今度は起動して，新PCへデータを移します． その際はPCのブートメニューを起動して，clonezillaを焼いたメディアを起動の優先順の1番目，先頭にしておく必要があります． この辺は移設のプロセスで，写真とか残していないので画像を掲載できなくて申し訳ないのですが，やってることはclonezillaというソフトウェアを使ったクローニングなので，基本的には画面の説明に従って進めれば問題ない……はず． クローン移植後の問題 ここからが本題となります．先程書いたように，私の理想としてはクローンを移植→新PC起動→旧PCでやってた作業再開，だったのですが，clonezillaさんが怖いメッセージを残していきました． こちらは運良く使っていないPCで再現できたメッセージの文言ですが，次のように書かれています： 【注意】リストアするOSがGNU/Linuxの場合，無事にOSが起動されるように，リストアされたOS中の/etc/fstabとGRUB設定ファイルの修正がおそらく必要です． これについて調べてみましたが，clonezillaでストレージデバイスをまるごとクローンした場合，復元先の環境にリストアするわけです．その際に識別子(UUID)が設定と違うことがあって，そうなると起動時の設定と齟齬が出て起動できなくなる，ということを警告しているのだと思います．実際私もその事象に苦しめられました． BusyBoxに落ちる さて復元作業も終わったので新PCを起動しようとした矢先，ブートメニューをいじって起動すると次のような画面になりました． initramfsという最小限のファイルシステムの機能を搭載したシステムの画面へ移りました．勉強中の身なのですがかいつまんで説明すると，Linux OSを起動させるための前段階で使われるミニシステムで，ルートパーティションをマウントしたり色々とチェックする最小限の機能の集合体らしいです． 起動にはブートローダーのGrubから渡されるようで，このあたりの説明は次の記事が詳しいです．日本語の解説のアーカイブサイトのURLも付記しておきます． initramfsについて initramfs この黒画面をBusyBoxといいます．Linux(UNIX)でインフラともいうべき基礎的なコマンドを詰め込んだプログラムで，単一のバイナリで提供されるため非常にコンパクトにまとまったお助けツールです． 添付した画像を見てわかるように，UUIDが見つかんないよといわれてinitramfsが起動しています．上述のclonezillaの注意書きの文章にもあるように，UUIDが変わってしまって見つからないと 推測できます．ブートがうまくできるように設定を見直す必要があります．リストアしたPCにあるUbuntu OSが起動しないので，新しくUbuntu OSが焼かれているLive USBを用意して復旧させていきます． Live USBによる復旧作業...</p>
+    </section>
+    <section class="post-meta">
+      <div class="post-date">August 17, 2025</div>
+      <div class="post-categories">
+      in 
+        
+        <a href="/category/linux">Linux</a>
+        
+      
+      </div>
+    </section>
+  </li>
+  
+  <hr>
+  
   
   <li>
     <h2>
@@ -283,28 +315,6 @@
     </section>
   </li>
   
-  <hr>
-  
-  
-  <li>
-    <h2>
-      <a class="post-link" href="/posts/Docker">Dockerのはじめ方</a>
-    </h2>
-    <section class="post-excerpt" itemprop="description">
-      <p>Dockerの基本設定 Ubuntu環境でDockerをインストールしてから起動，停止までをとりあえずまとめた． Dockerを起動 インストール いつものコマンドでインストールできます． sudo apt update sudo apt install docker.io Dockerサービスの起動 インストールできたらDockerサービスを起動する． なお，Dockerはシステムレベルのアクセスが必要であり，Dockerデーモンを使用してコンテナを管理する都合上，デーモンとのやり取りに管理者権限(sudo)が必要です． sudo systemctl start docker sudo systemctl enable docker Dockerコンテナの起動 Docker Hubからコンテナを取得し，コンテナ起動する． 次のコマンドでは「nginx」イメージを使用しています． ※nginx：軽量なWebサーバとリバースプロキシとして使われるOSS． ※nginxイメージ：nginxが提供するDocker Hubのイメージ．簡単に言えばコンテナ内部で適切にリクエストを転送してくれるサーバを共に立ち上げる感じ？ sudo docker run -d --name myContainer nginx コンテナに入る 起動したコンテナが正しく動作しているかを確認する： sudo docker ps コンテナにアクセスするには，「exec」コマンドを使用する： sudo docker exec -it myContainer /bin/bash 「-it」はコンテナへの入出力が出力されるようになるコマンド？...</p>
-    </section>
-    <section class="post-meta">
-      <div class="post-date">May 11, 2025</div>
-      <div class="post-categories">
-      in 
-        
-        <a href="/category/Docker">Docker</a>
-        
-      
-      </div>
-    </section>
-  </li>
-  
   
 </ul> -->
 
@@ -332,11 +342,20 @@
       <a href="/posts/">rust</a>  
     </li>
   
+    <li>
+      <a href="/posts/">linux</a>  
+    </li>
+  
 </ul>
 
 <!-- 最新記事リスト -->
+<!--relative_urlを使わないとgithub pagesで動作しない-->
 <h2>最新記事</h2>
 <ul>
+  
+    <li>
+      <a href="/posts/linux">Linuxお引越しログ</a> - 2025-08-17
+    </li>
   
     <li>
       <a href="/posts/git">git detached HEADへの対処法</a> - 2025-07-06
@@ -419,6 +438,8 @@
 	
 
 	
+
+	
 	<li class="nav-link"><a href="/about/">About</a>
 	
 
@@ -432,6 +453,14 @@
 
 	
 	<li class="nav-link"><a href="/typography/">Typography</a>
+	
+
+	
+
+	
+
+	
+
 	
 
 	

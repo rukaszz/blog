@@ -6,9 +6,23 @@
 </description>
     <link>http://localhost:4000/</link>
     <atom:link href="http://localhost:4000/feed.xml" rel="self" type="application/rss+xml"/>
-    <pubDate>Tue, 08 Jul 2025 22:34:03 +0900</pubDate>
-    <lastBuildDate>Tue, 08 Jul 2025 22:34:03 +0900</lastBuildDate>
+    <pubDate>Sun, 07 Sep 2025 20:28:44 +0900</pubDate>
+    <lastBuildDate>Sun, 07 Sep 2025 20:28:44 +0900</lastBuildDate>
     <generator>Jekyll v3.10.0</generator>
+    
+      <item>
+        <title>Linuxお引越しログ</title>
+        <description>&lt;h1 id=&quot;linuxお引越しログ&quot;&gt;Linuxお引越しログ&lt;/h1&gt; &lt;h2 id=&quot;概要&quot;&gt;概要&lt;/h2&gt; &lt;p&gt;学生時代から使っていたノートPCのファンがイカれました．愛着があったので修理でもしようかと思いましたが，壊したら嫌ですしノートPCの基盤というか中身の修理はハードルが高いイメージなので，いい機会ですし買い換えることにしました．&lt;/p&gt; &lt;p&gt;スペックは高めなノートPCで，購入の数ヶ月前に出た新作でした．新規のPCへデータを移すわけですが，環境の再構築がめんどくさいです．私の理想としては，新PCへデータを移したら旧PCでやっていた作業を即座に再現できることが理想です．そのためにclonezillaというソフトウェアを用いて，クローンを新PCへ移植することにしました．clonezillaで旧PCのクローンを作成→クローンを新PCのへ移植→新PCを起動，というプランを立てて始めました．&lt;/p&gt; &lt;p&gt;結局プラン通りに行かず非常に苦労しましたので，備忘録というかログとして残しておき，過去に学ぶ賢者のために少しでも役に立つような記事にしたいと思います．&lt;/p&gt; &lt;h2 id=&quot;clonezillaでクローンを作る&quot;&gt;clonezillaでクローンを作る&lt;/h2&gt; &lt;h3 id=&quot;clonezillaとは&quot;&gt;clonezillaとは&lt;/h3&gt; &lt;p&gt;オープンソースのディスククローンソフトウェアです．HDDなどのストレージデバイスをまるごとコピーしたりイメージとしてコピーして保存したりすることができます．これによってシステムのバックアップやドライブの交換が効率的にできて，端末だけでなくサーバで起動すれば複数のクライアントの処理もできますが，今回は個人の端末1台をクローニングします．&lt;/p&gt; &lt;p&gt;いろんなファイルシステムに対応しているのも嬉しいポイントで，ext4(Linux系)やNTFS，exFAT(Windows)に対応してます．USFドライブなどに焼くことで起動し，表示されるメニューに従ってクローンを作っていきます．&lt;/p&gt; &lt;p&gt;基本的には&lt;/p&gt; &lt;ol&gt; &lt;li&gt;clonezillaをメディアに焼く&lt;/li&gt; &lt;li&gt;bootメニューから起動するように設定を変更&lt;/li&gt; &lt;li&gt;Clonezillaを起動&lt;/li&gt; &lt;li&gt;言語選択〜初心者モードとか選ぶ&lt;/li&gt; &lt;li&gt;ソースドライブとターゲットドライブを選んでクローンを作成&lt;/li&gt; &lt;li&gt;終了&lt;/li&gt; &lt;/ol&gt; &lt;p&gt;表示される文言に従って操作すれば問題ないかと思います．&lt;/p&gt; &lt;p&gt;そんなclonezillaですが，私の場合は購入したPCが最新すぎて復旧時，安定版では起動しないというトラブルがありました．その辺りはもう柔軟に対応するしか無いですね．&lt;/p&gt; &lt;h3 id=&quot;clonezillaで復旧&quot;&gt;clonezillaで復旧&lt;/h3&gt; &lt;p&gt;兎にも角にもclonezillaをダウンロードします．&lt;/p&gt; &lt;p&gt;&lt;a href=&quot;https://clonezilla.org/downloads.php#google_vignette&quot;&gt;clonezilla&lt;/a&gt;&lt;/p&gt; &lt;p&gt;CPUのアーキテクチャは適切に選びます．amd64だったりx86だったり．ファイルタイプはisoを選んで，ダウンロードしたらUSBへ焼きます．&lt;/p&gt;...</description>
+        <pubDate>Sun, 17 Aug 2025 04:25:52 +0900</pubDate>
+        <link>http://localhost:4000/posts/linux</link>
+        <guid isPermaLink="true">http://localhost:4000/posts/linux</guid>
+        
+        <category>linux</category>
+        
+        
+        <category>linux</category>
+        
+      </item>
     
       <item>
         <title>git detached HEADへの対処法</title>
