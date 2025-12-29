@@ -16,9 +16,9 @@ permalink: /posts/cpp
 
 ## 0. 経緯
 
-たまたまバッテリーの残量を確認する機会があったんですが，ずっと充電コードを挿してるのに96%とかで止まっていたんですよね．むかつく〜って思ったのが発端です．
-ゲームとかでもそうですけど，最大値が減少するより，最大値へ到達できないほうが目に見えて制限されている感じがしてむかつきますよね？！
-サブのラップトップが充電残量で充電の状態を制御する機能があったので，バッテリーの消耗を抑えようといじっていたんですが，「設定」を調べても無いんですよね．
+バッテリーの劣化は電子機器を使う上で避けられませんが，MAX充電と充電切れをなるべく防止することがバッテリー長持ちのコツだそうです．
+バッテリーの最大値が減少してく速度をなるべく抑えるために，最近のノートPCはバッテリーの充電残量を70%付近でとどめておく機能があります．
+サブのノートPCにはその機能(充電残量で充電の状態を制御する機能)があったので，メインのノートPCもバッテリーの消耗を抑えようと思って設定をいじっていたんですが，「設定」を調べても無いんですよね．
 
 ![threshold_nothing]({{ site.baseurl }}/assets/image/cpp/battery_threshold_nothing.png)
 
@@ -30,7 +30,7 @@ permalink: /posts/cpp
 ADP1  BAT1
 ```
 
-なんかこんなのがありました．ここに「charge_control_start_threshold」的なファイルがあれば充電残量の制御ができるみたいですがなかったです．
+なんかこんなのがありました．ここに「charge_control_start_threshold」的なファイルがあれば充電残量の制御ができるみたいですが，ありません．
 なんかメーカのドライバとかインストールしたらできるかなと思って，AIに聞いてもなんか私の機種は難しいみたいでした．
 
 というわけで，充電コードを抜き差しして40%〜80%程度でうまいことコントロールする方針にしました．
@@ -74,478 +74,163 @@ battery_watcher
     └── src
         ├── main.cpp
         ├── watcher.cpp
-        └── watcher.h
+        ├── watcher.h
+        ...
 ```
 
 それでは開発をしていきましょう．
 
-## 3. vcpkgの設定
+### Qt Creatorでの開発
 
-まずはvcpkgのインストールを行います．
+Qt CreatorというIDEで開発するのが楽だと思います．そしてQt CreatorはCMakeLists.txtを読み込むとうまくビルドできるように整えてくれるので，CMakeLists.txtを整えておくと楽です．
 
-```Bash
-git clone https://github.com/microsoft/vcpkg.git
-```
-
-ブートストラップのスクリプトを実行します．
-
-```Bash
-cd /your/vcpkg/path
-./bootstrap-vcpkg.sh
-```
-
-PATH環境変数を設定し，vcpkgコマンドを使えるようにしましょう．永続化して問題ないなら「.bashrc」を再読込させます．
-
-```Bash
-export PATH=$PATH:/path/vcpkg
-source ~/.bashrc
-```
-
-「.bashrc」にこのような記述があればよいです．
-
-```Bash
-# Add vcpkg settings
-export VCPKG_ROOT=/path/vcpkg
-export PATH=$VCPKG_ROOT:$PATH
-```
-
-## 4. vscode周りの設定
-
-プロジェクトのディレクトリ「/cpp_prj」に対して，vscodeでCmakeや実行を行うための設定方法を紹介します．
-なお，個々人の環境構築のスタイルがあるのであくまで一例であり，より効率的な管理方法もあるかと思います．
-
-原則として，「.vscode」というvscodeの設定などのjsonファイルを保存しておくディレクトリがありますが，プロジェクト毎に作成するのが良いです．
-フォントや文字サイズなど共通の設定などをする場合はホームディレクトリの「.vscode」へjsonファイルを置くこともありますが，基本的にはプロジェクト単位で「.vscode」ディレクトリを切るのが良いでしょう．
-
-### task.json
-
-ビルドコマンドの設定を行います．簡単に言えば「gcc main.c -o main」を行っているに近しいです．：
-
-```json
-{
-    "version": "2.0.0", 
-    "tasks": [
-        {
-            "label": "Build C++", 
-            "type": "shell", 
-            "command": "/usr/bin/clang", 
-            "args": [
-                "-g", 
-                "${file}", 
-                "-o", 
-                "${fileDirname}/${fileBasenameNoExtension}",
-                "-I", 
-                "/home/yourProject/vcpkg_installed/x64-linux/include0", 
-                "-L", 
-                "/home/yourProject/vcpkg_installed/x64-linux/lib", 
-                "-lyour_library_name"
-            ], 
-            "group": {
-                "kind": "build",
-                "isDefault": true
-            }, 
-            "problemMatcher": ["$gcc"]
-        }
-    ]
-}
-
-```
-
-tasks.jsonの環境変数の一例：
-
-| プレースホルダ | 説明 |
-| ---- | ---- |
-| ${workspaceFolder} | 現在のワークスペースのパス |
-| ${userHame} | ユーザのホームフォルダパス |
-| ${file} | 現在開いているファイルのフルパス：/path/to/main.cpp |
-| ${fileDirname} | 現在開いているファイルのディレクトリ名 |
-| ${fileBasename} | 現在のファイル名(拡張子含む) |
-| ${fileBasenameNoExtension} | 現在のファイル名(拡張子を含まない) |
-| ${pathSeparator} | ファイルパスの区切り文字 |
-| ${/} | ${pathSeparator}の短縮形 |
-
-### launch.json
-
-デバッグ用のjsonです．MIModeでデバッガ(ここではgdb)を選びます．
-
-```json
-{
-    "configurations": [
-        {
-            "name": "C++ Launch", 
-            "type": "cppdbg",
-            "request": "launch", 
-            "program": "${workspaceRoot}/build/cpp_web_scraper", 
-            "args": [], 
-            "stopAtEntry": false, 
-            "cwd": "${workspaceFolder}", 
-            "environment": [], 
-            "externalConsole": false, 
-            "MIMode": "gdb", 
-            "miDebuggerArgs": "/usr/bin/gdb", 
-            "setupCommands": [
-                {
-                    "description": "Enable pretty-printing for gdb", 
-                    "text": "-enable-pretty-printing", 
-                    "ignoreFailures": true
-                }
-            ], 
-            "preLaunchTask": "Build C++ with Clang"
-        }
-    ]
-}
-
-```
-
-### c_cpp_properties.json
-
-vscodeのc拡張機能で使用する設定ファイルです．includeファイルやどのコンパイラを使用するかを設定できます：
-
-```json
-{
-    "configurations": [
-        {
-            "name": "Linux",
-            "includePath": [
-                "/home/yourProject/**",
-                "/usr/include",
-                "/home/yourProject/vcpkg_installed/x64-linux/include/**", 
-                "${workspaceFolder}/**"
-            ], 
-            "defines": [],
-            "compilerPath": "/usr/bin/clang++",
-            "cStandard": "c17",
-            "cppStandard": "c++14",
-            "intelliSenseMode": "linux-clang-x64"
-        }
-    ],
-    "version": 4
-}
-
-```
-
-### setting.json
-
-Cのプログラミング環境を整えるための設定で，エディタの設定なども行います．この辺は本当にお好みなので，調べていただいて設定すると良いでしょう．
-
-```json
-{
-    "folders": [
-        {
-            "path": "/home/yourProject"
-        }
-    ], 
-    "settings": {
-        "cmake.configureSettings": {
-            "CMAKE_TOOLCHAIN_FILE": "/home/yourProject/vcpkg/scripts/buildsystems/vcpkg.cmake"
-        }, 
-        "cmake.configureArgs": [
-            "-DCMAKE_TOOLCHAIN_FILR=/home/yourProject/vcpkg/scripts/buildsystems/vcpkg.cmake"
-        ]
-    },
-    "code-runner.executorMap": {
-        "cpp": "/home/yourProject/build/cpp_web_scraper"
-    }, 
-    "C_Cpp.intelliSenseEngine": "default",
-    "editor.formatOnSave": true,
-    "C_Cpp.clang_format_style": "{BasedOnStyle: Google, IndentWidth: 4}",
-    "code-runner.clearPreviousOutput": true, 
-    "code-runner.saveFilesBeforeRun": true,
-    "files.associations": {
-        "*.ipp": "cpp",
-        "cctype": "cpp",
-        "clocale": "cpp",
-        "cmath": "cpp",
-        "csetjmp": "cpp",
-        "csignal": "cpp",
-        "cstdarg": "cpp",
-        "cstddef": "cpp",
-        "cstdio": "cpp",
-        "cstdlib": "cpp",
-        "cstring": "cpp",
-        "ctime": "cpp",
-        "cwchar": "cpp",
-        "cwctype": "cpp",
-        "any": "cpp",
-        "array": "cpp",
-        "atomic": "cpp",
-        "strstream": "cpp",
-        "bit": "cpp",
-        "*.tcc": "cpp",
-        "bitset": "cpp",
-        "cfenv": "cpp",
-        "charconv": "cpp",
-        "chrono": "cpp",
-        "cinttypes": "cpp",
-        "codecvt": "cpp",
-        "complex": "cpp",
-        "condition_variable": "cpp",
-        "cstdint": "cpp",
-        "deque": "cpp",
-        "forward_list": "cpp",
-        "list": "cpp",
-        "map": "cpp",
-        "set": "cpp",
-        "unordered_map": "cpp",
-        "unordered_set": "cpp",
-        "vector": "cpp",
-        "exception": "cpp",
-        "algorithm": "cpp",
-        "functional": "cpp",
-        "iterator": "cpp",
-        "memory": "cpp",
-        "memory_resource": "cpp",
-        "numeric": "cpp",
-        "optional": "cpp",
-        "random": "cpp",
-        "ratio": "cpp",
-        "regex": "cpp",
-        "source_location": "cpp",
-        "string": "cpp",
-        "string_view": "cpp",
-        "system_error": "cpp",
-        "tuple": "cpp",
-        "type_traits": "cpp",
-        "utility": "cpp",
-        "rope": "cpp",
-        "slist": "cpp",
-        "fstream": "cpp",
-        "future": "cpp",
-        "initializer_list": "cpp",
-        "iomanip": "cpp",
-        "iosfwd": "cpp",
-        "iostream": "cpp",
-        "istream": "cpp",
-        "limits": "cpp",
-        "mutex": "cpp",
-        "new": "cpp",
-        "ostream": "cpp",
-        "scoped_allocator": "cpp",
-        "shared_mutex": "cpp",
-        "sstream": "cpp",
-        "stdexcept": "cpp",
-        "streambuf": "cpp",
-        "thread": "cpp",
-        "typeindex": "cpp",
-        "typeinfo": "cpp",
-        "valarray": "cpp",
-        "variant": "cpp"
-    }
-}
-
-```
-
-## 5. Cmake関連
-
-Cmake関連，マジでわからん．
-
-とりあえずうまくいった例を示すが，基本これで何とかなるのではないか：
-
-```cmake
-cmake_minimum_required(VERSION 3.1.0)
-project(cpp_web_scraper VERSION 0.1.0)
-
-set(CMAKE_TOOLCHAIN_FILE "/home/yourProject/vcpkg/scripts/buildsystems/vcpkg.cmake" CACHE STRING "")
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-set(CMAKE_PREFIX_PATH "/home/yourProject/vcpkg_installed/x64-linux")
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
-# assign include directory of project
-include_directories(/home/yourProject/vcpkg_installed/x64-linux)
-
-link_directories(/home/yourProject/vcpkg_installed/x64-linux)
-
-find_package(fmt REQUIRED)
-find_package(cpr REQUIRED)
-find_package(LibXml2 REQUIRED)
-find_package(spdlog REQUIRED)
-
-# add source file of project
-add_executable(cpp_web_scraper main.cpp)
-target_compile_features(cpp_web_scraper PRIVATE cxx_std_20)
-target_compile_definitions(cpp_web_scraper PRIVATE LIBXML_STATIC)
-
-# add link of library
-
-target_link_libraries(cpp_web_scraper PRIVATE fmt::fmt)
-
-target_link_libraries(cpp_web_scraper PRIVATE cpr::cpr)
-
-target_link_libraries(cpp_web_scraper PRIVATE LibXml2::LibXml2)
-
-target_link_libraries(cpp_web_scraper PRIVATE spdlog::spdlog)
-
-target_include_directories(cpp_web_scraper PRIVATE /home/yourProject/vcpkg_installed/x64-linux/include)
-target_link_directories(cpp_web_scraper PRIVATE /home/yourProject/vcpkg_installed/x64-linux/lib)
-
-```
-
-なお，vcpkgはおそらくマニフェストモードになっているかと思いますので，単純に
-
-```Bash
-vcpkg install packageName
-```
-
-だとエラーになると思います．
-そのため，「vcpkg.json」にインストールしたいc++のパッケージを記述します：
-
-```json
-{
-  "dependencies": [
-    "cpr",
-    "fmt",
-    "libxml2",
-    "spdlog"
-  ]
-}
-```
-
-これでインストールしたいライブラリを記述した後，
-
-```Bash
-vcpkg install
-```
-
-でよい．
-
-### 補足
-
-多分vcpkgでインストールしたライブラリ群は，「.h」のようにヘッダファイルのみのヘッダオンリライブラリになっていることが多いと思います．「.cpp」のようなソースファイルが無いので簡単にセットアップできて，かつコンパイル時にインライン化とかしてくれます．それに抽象化のためにテンプレートを使っていることも多いので，ヘッダファイル内で完結させている可能性があります．とにかく便利ってことです．
-
-## 6. 自作のクラスを追加したい
-
-これまでインストールしてきたライブラリを使って新しく何らかのクラスを作成した時，どのように自身のvscode環境に追加するか．
-正直vcpkgだのcmakeだのよくわからないものを使用する都合上，どうしてもファイルがとっちらかってしまいます．
-なるべく綺麗に管理するために，tasks.jsonなどの修正は必ず追える様に，gitなどで管理すると良いでしょう(してなくて地獄を見た)．
-
-まずクラスファイルはヘッダファイル(.hpp)と実装ファイル(.cpp)に別れます．
-非常に簡単に言えば，「CMake Build」コマンドでうまくコンパイルが通れば良いわけで，基をたどれば
-
-```Bash
-clang -g main.cpp myclass.cpp -o main -L ...
-```
-
-と書いてコンパイルが通れば良いわけです(そんなに簡単な問題ではないことは，vcpkgなどよくわかんない管理ソフトを導入する弊害でもある)．
-
-さて，例えばmain.cppで愚直に実装した処理をクラスを用いて，オブジェクト指向的に正しく実装しましょうとなったとします．
-このとき，既存のコンパイル環境がうまく動作するのであれば，問題は次の2つに分離できます：
-
-- CMakeにおけるコンパイルコマンドが不正
-- ファイル同士のリンクの不整合
-
-ぶっちゃけvscode上でのCMakeはややこしいですが，難しくはないです．
-例として，「main.cpp，scraper.cpp，scraper.hpp」というmain.cppにScraperというクラスを導入する方法を考えます．
-触るのは主に2つ：
-
-tasks.json
-
-※正直argsの-g以降にscraper.cppを置く意味があるかは現状ちょっと不明
-
-```json
-{
-    "version": "2.0.0", 
-    "tasks": [
-        {
-            "label": "Build C++", 
-            "type": "shell", 
-            "command": "/usr/bin/clang", 
-            "args": [
-                "-g", 
-                "scraper.cpp",
-                "${file}", 
-                "-o", 
-                "${fileDirname}/${fileBasenameNoExtension}",
-                "-I", 
-                "/home/yourProject/vcpkg_installed/x64-linux/include0", 
-                "-L", 
-                "/home/yourProject/vcpkg_installed/x64-linux/lib", 
-                "-lyour_library_name"
-            ], 
-            "group": {
-                "kind": "build",
-                "isDefault": true
-            }, 
-            "problemMatcher": ["$gcc"]
-        }
-    ]
-}
-
-```
-
-CMakeLists.txt
+開発初期のCMakeLists.txtはこんな感じです：
 
 ```CMake
-cmake_minimum_required(VERSION 3.1.0)
-project(cpp_web_scraper VERSION 0.1.0)
+# CMakeの最低バージョンの指定(最近の環境なら3.16以上がデフォルト)
+cmake_minimum_required(VERSION 3.16)
+# プロジェクト名と使用言語の宣言
+project(battery_watcher LANGUAGES CXX)
 
-set(CMAKE_TOOLCHAIN_FILE "/home/yourProject/vcpkg/scripts/buildsystems/vcpkg.cmake" CACHE STRING "")
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-set(CMAKE_PREFIX_PATH "/home/yourProject/vcpkg_installed/x64-linux")
+# C++の標準をC++17に設定(必須化)
 set(CMAKE_CXX_STANDARD 17)
+# ここで必須化して17より前の標準ではビルドしないようにする
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# build場所
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/build)
+# Qt6のパッケージと必要なモジュールの要求
+# REQUIRED：見つからなかったらエラー
+# COMPONENTS：必要なモジュールを列挙する
+# Widget：GUIの部品とか
+# Core：オブジェクト間のやり取りとかするやつ
+# Gui：ウィンドウシステムとかのやつ
+find_package(Qt6 REQUIRED COMPONENTS Widgets Core Gui)
 
-# assign include directory of project
-include_directories(/home/yourProject/vcpkg_installed/x64-linux)
+# Qt の自動処理を有効にする
+set(CMAKE_AUTOMOC ON)
 
-link_directories(/home/yourProject/vcpkg_installed/x64-linux)
+# 実行ファイルの定義と列挙
+add_executable(battery_watcher
+    src/main.cpp
+    src/watcher.h src/watcher.cpp
+)
 
-find_package(fmt REQUIRED)
-find_package(cpr REQUIRED)
-find_package(LibXml2 REQUIRED)
-find_package(spdlog REQUIRED)
+# リンクするライブラリを指定(Widgetsを指定するだけでも良いらしい)
+target_link_libraries(battery_watcher PRIVATE Qt6::Widgets Qt6::Core Qt6::Gui)
 
-# add source file of project
-add_executable(cpp_web_scraper main.cpp scraper.cpp)    # ここ大事
-target_compile_features(cpp_web_scraper PRIVATE cxx_std_20)
-target_compile_definitions(cpp_web_scraper PRIVATE LIBXML_STATIC)
-
-# add link of library
-
-target_link_libraries(cpp_web_scraper PRIVATE fmt::fmt)
-
-target_link_libraries(cpp_web_scraper PRIVATE cpr::cpr)
-
-target_link_libraries(cpp_web_scraper PRIVATE LibXml2::LibXml2)
-
-target_link_libraries(cpp_web_scraper PRIVATE spdlog::spdlog)
-
-target_include_directories(cpp_web_scraper PRIVATE /home/yourProject/vcpkg_installed/x64-linux/include)
-target_link_directories(cpp_web_scraper PRIVATE /home/yourProject/vcpkg_installed/x64-linux/lib)
-
+# Install target (optional)
+# ビルドしたファイルをインストール先へ配置するための命令
+install(TARGETS battery_watcher RUNTIME DESTINATION bin)
 ```
 
-要は
+上記のbattery_watcherのディレクトリのルートにCMakeLists.txtを配置した状態で，Qt Creatorで開く(Open Project)と開発できるようになります．
+
+## 2. 常駐型のアプリ作成
+
+通知を出すアプリですが常にウィンドウとして存在していると，作業の妨げになります．常駐してもらい，必要な場合に通知するのが理想です．
+まずアイコンを出すだけ，を考えるとmain.cppの最小構成は次のようになります：
+
+```C++
+#include <QApplication>
+#include <QSystemTrayIcon>
+#include <QMenu>
+#include <QAction>
+
+int main(int argc, char *argv[]) {
+    QApplication app(argc, argv);
+
+    QSystemTrayIcon tray;
+    tray.setToolTip("battery_watcher");
+    tray.setIcon(QIcon::fromTheme("battery")); // テーマに無い場合は無表示になるかも
+    tray.show();
+
+    QMenu menu;
+    QAction quit("Quit");
+    QObject::connect(&quit, &QAction::triggered, &app, &QApplication::quit);
+    menu.addAction(&quit);
+
+    tray.setContextMenu(&menu);
+
+    return app.exec();  // ここで入力などを受け付けるループに入る
+}
+```
+
+こうしてビルドが通れば，Ubuntuではトレイにバッテリーのアイコンが出ます．Quitで終了できればOKです．
+
+## 3. バッテリー残量を確認する
+
+Linux だとバッテリー残量がファイルで読めます．
+例えば私の環境では次のパスを確認すると色々と情報を確認できます：
 
 ```Bash
-clang -g main.cpp myclass.cpp -o main -L ...
+/sys/class/power_supply/BAT1/capacity # (残量%)
+/sys/class/power_supply/BAT1/status # (Charging / Discharging など)
 ```
 
-をうまくvscodeで実行できるようにするわけです．
+手元の環境だと BAT1 でしたが，もちろん環境で差が生じる部分なので確認が必須です．
+本アプリでは自動検出して，見つけた capacity を記録して使うようにしています．
+自動検出と言っても，初回起動時に「/sys/class/power_supply/*/capacity」という方針程度です．
+ __見つかったパスを config.json に保存する(次回からは探さない)__ ようにしています．
 
-これに対して，「ファイル同士のリンクの不整合」は大変です．
-「undefined reference to ...」というようなエラーは，上述のCMake関連のエラーを疑いますが，それ以外は地道にエラーメッセージを読んで解いていくしか無いです．私が遭遇した内容は次のとおりです：
+## 4. watcherを作る
 
-- std::string STR でうまく定数化が出来なかった
+アプリの中心的な機能となります．
+簡単に言えば，QtのQtimerを用いた定期的なバッテリーチェックを実施し，残量がしきい値を超えたら通知を出す，というシンプルな構成です．流れとしては次のようになります：
 
-これは単純にC++17環境だったこともあって直感的な定数化が出来ませんでした．解法としては，次のようにしました．string_viewで保持して，stringのコンストラクタでstring型にしました：
+1. init()でタイマー開始
+2. checkOnce()でcapacityやstatusを読み込む
+3. low/highを判定する
 
-{% raw %}
-```C++
-// scraper.hpp
-static constexpr std::string_view USERAGENTS {"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/113.0.0.0 Safare/537.36"};
+通知は簡単に，QSystemTrayIcon::showMessage() を使います．
 
-// scraper.cpp
-std::string ua(USERAGENTS);
-cpr::Header headers = {{"User-Agent", ua}};
+## 5. 設定ファイルとスキーマ
+
+今回一番苦労しました．
+最初はconfigから設定値を読み込むというシンプルな設計だったのですが，設定ファイルから設定ウィンドウを構成する，スキーマ駆動的な設計にしたのでコンセプトが混在していました．
+とりあえず「動く」のですが，テストしてみると色々と破綻しているのが浮き彫りになってしまいました．
+
+### schema_config.jsonに統一
+
+要は設定用のウィンドウを作りたいので，まず「設計項目の一覧」を作ります．形式はschema_config.jsonで，次のようなキーを持っています：
+
+```json
+{
+  "key": "lowThreshold",
+  "type": "int",
+  "label": "Low threshold (%)",
+  "min": 0,
+  "max": 100,
+  "default": 35,
+  "widget": "spin",
+  "tooltip": "Notify when the remaining amount falls below this value"
+}
 ```
-{% endraw %}
 
-- 型のキャスト
+こうすることで，ウィジェットを生成するための情報を保持するように構成しました．これによって，ウィジェットの設定用のschema_config.jsonと，設定値用のconfig.jsonで役割を分離しました．
 
-```C++
-const std::string& inputExpr
-```
+### config.jsonがデータを保持する
 
-のように宣言したinputExprを，メンバ変数のexprに入れます．しかしlibxmlライブラリのある型に合致しておらず，エラーが出現しました．
-「xmlChar」にキャストするような処理でエラーが出現しましたが，これはxmlChar型は単に「unsigined char」なので，「this->expr.c_str()」でキャストして事なきを得ました．
+config内部に変数でデータを保持せず，m_jsonで一括管理します．これによって，jsonをベースにデータのやり取りができます．
+
+### 設定画面の自動生成
+
+SettingDialogはスキーマ自動生成の実装なので，Config::fields()で読み取り，widgetでオブジェクトの属性を指定，などなどschema_config.jsonを基に設定画面を構成します．
+
+保存時はmappingしてウィジェットの値をconfig.jsonへ反映します．このときにvalidateWith()を呼び出して値をチェックします(個人用なので簡単なチェックですがミス防止用です)．
+
+## テストでの気付き
+
+Jsonのデータを保持する変数を複数個用意していたり，setter/getterの対応関係のミスがありました．動くけどテストで一発破綻するやつです．
+やはり設計の段階でテストまで見据えて，わかっている範囲でテストを書いてから実装へ移るべきだと痛感しました．
+
+## 今後
+
+とりあえず思い描いたアプリケーションはできたのでよかった．
+
+Qtの練習としてはかなり良い勉強になりました．これくらいの規模でLinux常駐ツールでQtはやりすぎな気がしますが，これからも作っていきたい．スヌーズ機能やバッテリーの状態に応じたアプリケーションの調整，通知の状態の変更などは，使っていって調整していきます．
+
+今回は以上です．
+
+## 参考
+
+[Qt5／Qt6入門 C++編](https://www.amazon.co.jp/Qt5%EF%BC%8FQt6%E5%85%A5%E9%96%80-C-%E7%B7%A8-%E5%9D%82%E6%9C%AC-%E8%81%A1%E5%8F%B2/dp/4295600377)

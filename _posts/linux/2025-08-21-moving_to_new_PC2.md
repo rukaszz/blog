@@ -539,7 +539,6 @@ gmesg | grep nvme
 
 以上です．
 
-
 ## 引用元
 
 - [デバイスファイル](https://ja.wikipedia.org/wiki/%E3%83%87%E3%83%90%E3%82%A4%E3%82%B9%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB)
